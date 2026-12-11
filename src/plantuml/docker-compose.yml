@@ -1,0 +1,142 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # PlantUML Server diagram
+    # rendering server,
+    # packaged unmodified
+    # from the official
+    # plantuml/plantuml-server
+    # Docker Hub image,
+    # version-pinned to the
+    # jetty-v1.2026.10 tag
+    # for amd64 and arm64
+    # (verified from the
+    # Docker Hub API), not
+    # latest. PlantUML Server
+    # is GPL-3.0 licensed (see
+    # upstream-LICENSE.txt)
+    # and the PlantUML name
+    # is a trademark of its
+    # owner (see the .lang,
+    # disclosed in all 26
+    # languages). One
+    # container, one published
+    # port, no external
+    # database and no data
+    # volume: the server is
+    # stateless, diagrams are
+    # rendered on request and
+    # are not stored; only
+    # temporary files live in
+    # the container /tmp/jetty
+    # and disappear with the
+    # container.
+    image: plantuml/plantuml-server:jetty-v1.2026.10
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Web UI and rendering
+    # endpoints only (8080
+    # inside the container)
+    # at <NAS>:18493. There
+    # is NO authentication
+    # and no default account,
+    # and the traffic is
+    # plain unencrypted HTTP;
+    # trusted LAN only, never
+    # expose it to the
+    # internet: anyone who
+    # can reach it can render
+    # diagrams and make the
+    # server fetch remote
+    # includes (see the
+    # .lang, disclosed in all
+    # 26 languages). This is
+    # the only published
+    # port.
+    ports:
+      - "18493:8080"
+    # Timezone, a loopback
+    # proxy bypass and the
+    # upstream default
+    # security profile only.
+    # No credentials are set
+    # here: PlantUML Server
+    # has no default account
+    # or password.
+    # PLANTUML_SECURITY_PROFILE
+    # INTERNET is the
+    # upstream default: it
+    # allows diagram sources
+    # to include remote
+    # http/https resources
+    # while refusing local
+    # files; do not lower it.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - PLANTUML_SECURITY_PROFILE=INTERNET
+    # user: "999:999" is the
+    # image's own jetty user
+    # (USER jetty in the
+    # image config; uid/gid
+    # 999 per the official
+    # Jetty image docs),
+    # stated explicitly. No
+    # privileged mode, host
+    # networking or device
+    # access is needed (8080
+    # is above the privileged
+    # port range).
+    user: "999:999"
+    # Third-party connection
+    # disclosure: with the
+    # INTERNET security
+    # profile, diagram
+    # sources can make the
+    # server fetch remote
+    # resources over
+    # http/https, for example
+    # !include and !includeurl
+    # directives, standard
+    # library includes hosted
+    # remotely and the proxy
+    # endpoint fetching a
+    # user-supplied public
+    # URL; private and
+    # loopback addresses are
+    # refused by default.
+    # Nothing is sent
+    # anywhere for a diagram
+    # without such
+    # references. No
+    # analytics or telemetry
+    # (PLANTUML_STATS stays
+    # off). Privacy: diagram
+    # source text is sent to
+    # this server to render
+    # and may appear in
+    # request URLs and
+    # temporary files; it is
+    # not stored in a data
+    # folder. This is
+    # disclosed in the .lang
+    # in all 26 languages.
+    # Healthcheck: the image
+    # ships curl; the probe
+    # HTTP-GETs / on the web
+    # port and requires a
+    # successful reply.
+    # start_period covers
+    # the JVM startup.
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18493
+    protocol: http
